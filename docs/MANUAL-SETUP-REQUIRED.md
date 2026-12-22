@@ -12,7 +12,7 @@ Open [local n8n](http://localhost:5678) on the Docker host. Check the active wor
 
 ## Chatwoot
 
-Sign in to [local Chatwoot](http://localhost:3001) as the authorized agent. Check website inbox membership and allowed origin. With an isolated test visitor, open Ask Noor → Talk to support, send a test conversation and reply as the agent. Confirm receipt in both views and check offline handling. Use the website widget token only in the browser. Keep private API keys on the server.
+See the [local verification record](verification/CHATWOOT.md). Repeat this check in staging with authorization before launch. Sign in to [local Chatwoot](http://localhost:3001) as the authorized agent. Check website inbox membership and allowed origin. With an isolated test visitor, open Ask Noor → Talk to support, send a test conversation and reply as the agent. Confirm receipt in both views and check offline handling. Use the website widget token only in the browser. Keep private API keys on the server.
 
 ## Hosting
 

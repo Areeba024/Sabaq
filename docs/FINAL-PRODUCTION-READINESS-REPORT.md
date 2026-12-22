@@ -23,4 +23,4 @@ Reviewed bcrypt password handling, hashed sessions, HTTP-only SameSite cookies, 
 
 The [npm audit](verification/audit.json) covers known advisories for the installed dependency tree. It does not establish application security or regulatory compliance. Repeat it before release.
 
-The [final test matrix](FINAL-TEST-RESULTS.md) lists coverage gaps. Follow the [integration evidence](INTEGRATION-VERIFICATION-REPORT.md) and [setup checklist](MANUAL-SETUP-REQUIRED.md) before launch. Verify an external inbox and agent reply, test HTTPS and proxy behavior, configure monitoring and demonstrate backup recovery. Ollama and Twilio are outside submission scope.
+The [final test matrix](FINAL-TEST-RESULTS.md) lists coverage gaps. Follow the [integration evidence](INTEGRATION-VERIFICATION-REPORT.md) and [setup checklist](MANUAL-SETUP-REQUIRED.md) before launch. Verify an external inbox and the pending Chatwoot reply, test HTTPS and proxy behavior, configure monitoring and demonstrate backup recovery. Ollama and Twilio are outside submission scope.

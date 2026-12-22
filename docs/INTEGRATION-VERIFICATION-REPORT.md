@@ -10,8 +10,8 @@
 |Direct WAHA|VERIFIED|Default WEBJS session WORKING, session HTTP 200, direct send HTTP 201. Initial ack 0 was inconclusive. The authorized recipient subsequently confirmed receipt.|
 |n8n service|VERIFIED locally|Credential creation and readback, publication, persisted execution and successful inbound webhook authentication. Browser credential dialog remains untested.|
 |Booking through n8n|VERIFIED for the isolated live test|Execution 4 succeeded and the recipient confirmed the 20:25 PKT notice.|
-|Chatwoot|PARTIALLY VERIFIED|Local Rails and SDK returned 200 after a cold-start timeout. One confirmed administrator, matching website inbox token and one inbox member. Playwright opened Talk to support through Noor. SDK and iframe document HTTP 200, visible 400 × 564 iframe, open state true.|
-|Chatwoot agent conversation|NOT TESTED|Interactive login, visitor message, agent reply and two-way receipt outstanding. Sabaq's separate offline support form passed.|
+|Chatwoot|VERIFIED local widget|Local Rails and SDK returned 200 after a cold-start timeout. One confirmed administrator, matching website inbox token and one inbox member. Playwright opened Talk to support through Noor. SDK and iframe document HTTP 200, visible 400 × 564 iframe, open state true.|
+|Chatwoot agent conversation|PARTIALLY VERIFIED|One authorized visitor message was saved. Visitor receipt of an agent reply is pending. See [live check](verification/CHATWOOT.md).|
 |Ollama and Twilio|NOT CONFIGURED|Deliberately excluded. No installation, generation or SMS test.|
 
 ## Original booking timeline
