@@ -7,6 +7,17 @@ env.localModelPath = fileURLToPath(new URL("../models/", import.meta.url));
 let model;
 const cache = new Map();
 export async function vector(text) {
+  try {
+    return await embed(text);
+  } catch {
+    model = null;
+    throw Object.assign(
+      Error("Local model unavailable. Retry or browse without a search."),
+      { status: 503 },
+    );
+  }
+}
+async function embed(text) {
   if (cache.has(text)) return cache.get(text);
   model ??= pipeline("feature-extraction", "mini", {
     dtype: "q8",
@@ -119,14 +130,34 @@ export async function suggestCourses(bio) {
     .map((s) => s.name);
 }
 export async function answer(q) {
+  const ruling =
+    /fatwa|halaa?l|haraam|haram|ruling|permissib|fiqh|wud[hu]|wuz[uo]|ablution|ghusl|tayammum|najis|makruh|jaiz|fard|wajib|sunnah|sinful|\bsin\b|fasting|ramadan|prayer|salah|namaz|zakat|menstru|ritual purity|\b(?:riba|zina|shirk|sawm|saum|makrooh|gunah|hukum|hukm|najayaz|hajj|umrah|nikah|talaq|kaffara|qaza|ghusal|tayamum)\b|islamically|in islam|\u0648\u0636\u0648|\u062c\u0627\u0626\u0632|\u062d\u0631\u0627\u0645|\u062d\u0644\u0627\u0644|\u0641\u062a\u0648/i;
+  const permission =
+    /okay|\bok\b|allowed|may |can |could |must |should |valid|invalid|break|need to|obligat|forbidden|without|wrong|require|have to|acceptable|is it|do i|does |what if/i;
+  const practice =
+    /recit|read (the )?qur|qur.?an (without|during|while)|periods?\b|touch|listen|mushaf|surah|ayah|pray|fast\b|hijab|music|mosque|dua|purity|tajweed/i;
+  if (
+    ruling.test(q) ||
+    (permission.test(q) &&
+      practice.test(q) &&
+      !/register|enrol|book |reschedule|find (a|me)|trial fee/i.test(q))
+  )
+    return {
+      text: "Please ask a qualified scholar about religious rulings. I can help with Sabaq courses and bookings.",
+    };
+  if (
+    /child|kid|daughter|\bson\b/i.test(q) &&
+    /register|sign up|account|profile|add|enrol/i.test(q)
+  )
+    return {
+      text: "Sign in as a parent. On your dashboard, add your child's first name to create a child profile. Choose a verified teacher and select their name under Learner when booking. You manage all messages.",
+      source: "Children and families",
+    };
   if (/^(hello|hi|salaam|salam|hey|assalam)\b.{0,15}$/i.test(q))
     return {
       text: "Wa alaikum assalam! Who is learning, and what would you like to practise?",
     };
-  if (/fatwa|halal|haram|ruling|permissible/i.test(q))
-    return {
-      text: "I can help with Sabaq bookings and courses. Please ask a qualified scholar about religious rulings.",
-    };
+
   if (
     !/cancel|reschedule|change|price|cost|fee|how (long|much)|apply|become|reminder|which course|what is/i.test(
       q,

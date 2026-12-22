@@ -37,7 +37,7 @@
         "specifyBody": "json",
         "jsonBody": "={{ {session: \"default\", chatId: $json.body.phone.slice(1) + \"@c.us\", text: $json.body.text} }}",
         "options": {
-          "timeout": 6500
+          "timeout": 60000
         }
       },
       "onError": "continueErrorOutput"

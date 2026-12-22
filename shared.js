@@ -21,7 +21,7 @@ export const courses = [
     "Nazra",
     "Read with confidence",
     "Practise reading directly from the Quran, improving fluency at your own pace.",
-    "ناظرة",
+    "ناظرہ",
   ],
   [
     "Tafseer",

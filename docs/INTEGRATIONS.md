@@ -24,6 +24,14 @@ The configure command creates or extends .env with local secrets. It preserves n
 2. In .env set CHATWOOT_URL=http://localhost:3001 and CHATWOOT_TOKEN to that public token. No agent API key belongs in the React app.
 3. Restart Sabaq. Open Ask Noor and select Talk to support. Test a reply from the separate agent dashboard. The website widget is a human support channel. Learner–tutor messages stay inside Sabaq. Chatwoot does not automatically receive the Noor transcript.
 
+### Local Docker resource checks
+
+This laptop runs a Docker VM with 1.92 GiB usable memory and 1 GiB swap. The local Compose settings allow two concurrent Sidekiq jobs, one to three Puma threads and a single n8n publication worker. These settings trade throughput for lower peak demand. Keep the original named volumes when recreating services.
+
+For a cold start, bring up PostgreSQL and Redis first. Start n8n and WAHA, wait for readiness, then start Rails. Wait for http://localhost:3001/ to respond before starting Sidekiq. For an existing running WAHA instance leave it running. Use `docker compose up -d --no-deps --pull never rails` and the equivalent command for sidekiq when applying local worker changes.
+
+Check `docker stats --no-stream` and `docker exec sabaq-tools-n8n-1 cat /proc/meminfo /proc/pressure/memory`. Watch MemAvailable, SwapFree and sustained full memory stalls alongside editor response times and SQLite errors. Low free swap can persist after demand falls. If pressure and write timeouts recur, schedule a Docker Desktop maintenance window. Check host memory first, then consider more VM memory and swap in Resources. Applying global settings can interrupt WhatsApp. Recheck pairing and both web services after a restart. Never clear database files, WAL files or volumes to reclaim memory.
+
 ## 3. WAHA and n8n
 
 1. Open http://localhost:3002/dashboard with username admin and the local WAHA_DASHBOARD_PASSWORD. Enter WAHA_KEY for the API when prompted. Start the default session and pair a dedicated test phone using Linked devices. Confirm it is working.
@@ -44,7 +52,7 @@ ADMIN_EMAIL=
 ADMIN_PASSWORD=
 ```
 
-Start with npm.cmd start. The first launch creates the admin account if the email is unused. Remove ADMIN_PASSWORD from .env after the first successful login. Register a tutor, verify the application as the administrator, approve it, and create an adult learner account. Use separate browser profiles or log out between roles. On both accounts enter an international number in Settings and opt in. Book a trial. Verify the automation log, n8n execution and actual receipt. Repeat for rescheduling and cancellation. Keep the server running for a reminder during the hour preceding a trial.
+Start with npm.cmd start. The first launch creates the admin account if the email is unused. Remove ADMIN_PASSWORD from .env after the first successful login. Register a tutor, upload their certificate and set weekly times. Check the listing in People. An eligible adult listing is enough for this test. Create an adult learner account. Use separate browser profiles or log out between roles. On both accounts enter an international number in Settings and opt in. Book a trial. Verify the automation log, n8n execution and actual receipt. Repeat for rescheduling and cancellation. Keep the server running for a reminder during the hour preceding a trial.
 
 A notification transmits only the opted-in destination and the message body to the workflow. Use a dedicated phone. Do not expose these local containers to the internet. Inspect provider history before manually retrying an uncertain attempt. If a third-party service changes its API, verify the imported workflow against that installed version.
 

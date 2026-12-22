@@ -6,14 +6,47 @@ const model = (name, def, indexes = []) => {
   for (const [keys, opts] of indexes) schema.index(keys, opts);
   return mongoose.model(name, schema);
 };
+export const Mail = model(
+  "Mail",
+  {
+    key: { type: String, unique: true },
+    kind: String,
+    to: String,
+    uid: String,
+    detail: String,
+    lesson: String,
+    revision: Number,
+    state: { type: String, default: "queued" },
+    attempts: { type: Number, default: 0 },
+    next: { type: Date, default: Date.now },
+  },
+  [[{ state: 1, next: 1 }, {}]],
+);
 export const User = model("User", {
   email: { type: String, unique: true },
   password: String,
+  emailVerified: Boolean,
+  emailReminders: Boolean,
+  passwordChangedAt: Date,
+  verifyLink: { type: { hash: String, expires: Date }, select: false },
+  resetLink: { type: { hash: String, expires: Date }, select: false },
   name: String,
   role: String,
   phone: String,
   optIn: Boolean,
   children: [String],
+  adults: [String],
+  certificate: { type: Buffer, select: false },
+  certificateMime: String,
+  certificateId: String,
+  verified: Boolean,
+  listing: String,
+  screening: mongoose.Schema.Types.Mixed,
+  decisions: {
+    type: [mongoose.Schema.Types.Mixed],
+    select: false,
+    default: undefined,
+  },
   saved: [String],
   status: String,
   bio: String,
@@ -26,7 +59,26 @@ export const User = model("User", {
   languages: [String],
   hours: [Number],
   days: [Number],
+  demoProfile: Boolean,
   sample: Boolean,
+});
+export const Policy = model("Policy", {
+  _id: String,
+  threshold: Number,
+  changes: [mongoose.Schema.Types.Mixed],
+});
+export const Feedback = model("Feedback", {
+  author: { type: String, unique: true },
+  rating: Number,
+  comment: String,
+  consent: Boolean,
+  status: String,
+  moderator: String,
+});
+export const Ticket = model("Ticket", {
+  email: String,
+  message: String,
+  resolved: { type: Boolean, default: false },
 });
 export const Session = model("Session", {
   hash: { type: String, unique: true },
@@ -42,6 +94,9 @@ export const Lesson = model(
   {
     tutor: String,
     student: String,
+    learnerType: String,
+    learnerKey: String,
+    trialClaim: Boolean,
     learner: String,
     start: Date,
     status: String,
@@ -54,6 +109,10 @@ export const Lesson = model(
     revision: { type: Number, default: 0 },
   },
   [
+    [
+      { student: 1, tutor: 1, learnerKey: 1 },
+      { unique: true, partialFilterExpression: { trialClaim: true } },
+    ],
     [{ tutor: 1, start: 1 }, unique],
     [{ student: 1, start: 1 }, unique],
   ],
@@ -148,10 +207,27 @@ const profiles = [
     "I work with adult beginners returning to recitation, focusing on confidence, breath and articulation.",
   ],
 ];
+export const teachers = profiles.map(
+  ([name, gender, cs, languages, hours, years, rate, bio], photo) => ({
+    role: "tutor",
+    photo,
+    name,
+    gender,
+    courses: cs.map((i) => subjects[i]),
+    languages,
+    hours,
+    years,
+    rate,
+    bio,
+    days: photo === 2 ? [1, 2, 3, 4, 5] : [0, 1, 2, 3, 4, 5, 6],
+    qualification: "Quran studies · teaching certificate",
+    status: "approved",
+  }),
+);
 const articles = [
   [
     "Free trials and fees",
-    "A trial lasts 30 minutes and is free. The PKR rate shown on each profile is for an hour of follow-up teaching. Arrange paid lessons directly with the tutor.",
+    "Each learner can book one free 30-minute trial with each teacher. Cancelled trials do not count. The PKR rate shown on each profile is for an hour of follow-up teaching. Arrange paid lessons directly with the tutor.",
   ],
   [
     "Change or cancel a booking",
@@ -163,11 +239,11 @@ const articles = [
   ],
   [
     "Children and families",
-    "A parent can add a child’s first name from the dashboard and choose the learner when booking. The adult manages all messages.",
+    "A parent can add a child’s first name from the dashboard and choose the learner when booking with a verified teacher. The adult manages all messages.",
   ],
   [
     "Become a tutor",
-    "Apply through Become a tutor. Include your teaching experience and qualifications. An administrator reviews the application before your profile is listed.",
+    "Apply through Become a tutor. Include your teaching experience and qualifications. Upload a certificate and set weekly availability. Eligible teachers can be listed for adults. An administrator must verify teachers before child bookings.",
   ],
   [
     "WhatsApp reminders",
@@ -209,23 +285,7 @@ export async function setup() {
   const password = await bcrypt.hash("SabaqDemo!26", 10);
   const users = await User.insertMany(
     [
-      ...profiles.map(
-        ([name, gender, cs, languages, hours, years, rate, bio], photo) => ({
-          role: "tutor",
-          photo,
-          name,
-          gender,
-          courses: cs.map((i) => subjects[i]),
-          languages,
-          hours,
-          years,
-          rate,
-          bio,
-          days: photo === 2 ? [1, 2, 3, 4, 5] : [0, 1, 2, 3, 4, 5, 6],
-          qualification: "Quran studies · teaching certificate",
-          status: "approved",
-        }),
-      ),
+      ...teachers,
       { name: "Amina Khan", role: "student", children: ["Rayyan"] },
       { name: "Admin", role: "admin" },
     ].map((u) => ({
@@ -261,6 +321,12 @@ export function slots(t, busy = []) {
     }
   return result;
 }
+function publicText(value) {
+  return value?.replace(
+    /[^\s@]+@[^\s@]+|\+?\d(?:[ ().-]*\d){6,}/g,
+    "[contact removed]",
+  );
+}
 export async function directory(id) {
   const list = await User.find({
     role: "tutor",
@@ -268,7 +334,7 @@ export async function directory(id) {
     ...(id ? { _id: id } : {}),
   })
     .select(
-      "name bio courses languages gender qualification hours days rate years photo sample",
+      "name bio courses languages gender qualification hours days rate years photo sample demoProfile verified listing",
     )
     .lean();
   const lessons = await Lesson.find({
@@ -284,9 +350,12 @@ export async function directory(id) {
     const mine = lessons.filter((b) => b.tutor === String(t._id)),
       reviews = mine
         .filter((b) => b.rating)
-        .map(({ rating, review }) => ({ rating, review }));
+        .map(({ rating, review }) => ({ rating, review: publicText(review) }));
     return {
       ...t,
+      name: publicText(t.name),
+      bio: publicText(t.bio),
+      qualification: publicText(t.qualification),
       slots: slots(
         t,
         mine.map((b) => +b.start),

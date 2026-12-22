@@ -1,0 +1,82 @@
+﻿vite v7.3.8 building client environment for production...
+✓ 1722 modules transformed.
+dist/index.html                                                       0.50 kB │ gzip:  0.31 kB
+dist/assets/index-M6WwfMEt.css                                       32.51 kB │ gzip:  9.04 kB
+dist/assets/index-CNPtRs8M.js                                       306.86 kB │ gzip: 97.09 kB
+✓ built in 13.11s
+  Using SystemBinary!
+OK desktop
+OK course detail
+OK mobile
+OK tutors
+OK match
+OK AI results
+OK courses
+OK tutors
+OK match
+OK teach
+OK design
+OK login
+OK dashboard
+OK tutors
+OK profile
+OK bookmark persisted
+OK booking
+OK classes
+OK progress
+OK settings
+OK Tutor
+OK messages
+OK schedule
+OK students
+OK Parent
+OK classes
+OK reschedule and cancel
+OK Admin
+OK users
+OK automation
+OK assistant
+OK
+OK courses
+OK tutors
+OK teach
+OK pending application
+OK schedule
+OK dashboard
+OK screening desktop
+OK Admin
+OK users
+OK admin mobile
+OK inbox
+OK support
+OK feedback
+OK inbox
+OK settings
+OK help
+OK desktop help
+OK support
+OK network recovery
+OK portrait fallback
+Browser checks passed
+  Using SystemBinary!
+/ 390 []
+/ 1366 []
+/tutors 390 []
+/tutors 1366 []
+/match 390 []
+/help 390 []
+/support 390 []
+/feedback 390 []
+/teach 390 []
+/login 390 []
+/courses/nazra 390 []
+/missing 390 []
+theme Indigo []
+theme Cedar []
+theme Emerald []
+student /dashboard []
+student /settings []
+tutor /schedule []
+admin /users []
+admin /inbox []
+Quality checks passed

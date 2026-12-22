@@ -1,22 +1,19 @@
+import { emailRoutes, mailEnabled, queueMail } from "./mail.js";
+import mongoose from "mongoose";
+import { adminRoutes } from "./admin.js";
+import { lessonsRoutes, trialMessage } from "./lessons.js";
+import { communityRoutes } from "./community.js";
+import { certificate, types, maxBytes, review, decide } from "./screening.js";
+
 import express from "express";
 import helmet from "helmet";
 import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
 import { randomBytes, createHash } from "node:crypto";
 import bcrypt from "bcryptjs";
-import {
-  User,
-  Article,
-  Lesson,
-  Session,
-  Job,
-  Message,
-  demo,
-  directory,
-  slots,
-} from "./data.js";
-import { rank, answer, prepareTrial, suggestCourses } from "./intelligence.js";
-import { enqueue } from "./jobs.js";
+import { User, Session, demo, directory } from "./data.js";
+import { rank, answer } from "./intelligence.js";
+
 import { subjects, languages, hours } from "../shared.js";
 const app = express(),
   api = express.Router();
@@ -59,7 +56,14 @@ const admin = protect("admin"),
   student = protect("student"),
   tutor = protect("tutor");
 const me = (user) =>
-  user ? { ...user.toObject(), password: undefined } : null;
+  user
+    ? {
+        ...user.toObject(),
+        password: undefined,
+        certificate: undefined,
+        decisions: undefined,
+      }
+    : null;
 const chatUrl = process.env.CHATWOOT_URL
   ? new URL(process.env.CHATWOOT_URL).origin
   : null;
@@ -79,6 +83,10 @@ app.use(
     strictTransportSecurity: process.env.NODE_ENV === "production",
   }),
 );
+app.get("/health/ready", (_req, res) => {
+  const ready = mongoose.connection.readyState === 1;
+  res.status(ready ? 200 : 503).json({ ready });
+});
 app.use("/api", api);
 api.use(
   express.json({ limit: "24kb" }),
@@ -90,13 +98,23 @@ api.use(
 );
 api.use(async (req, res, next) => {
   res.set("Cache-Control", "no-store");
+  check(
+    mongoose.connection.readyState === 1,
+    "Database unavailable. Please retry.",
+    503,
+  );
   if (req.method !== "GET") {
     check(
       !req.headers.origin ||
-        new URL(req.headers.origin).host === req.headers.host,
+        (URL.canParse(req.headers.origin) &&
+          new URL(req.headers.origin).host === req.headers.host &&
+          (!process.env.APP_URL ||
+            process.env.NODE_ENV !== "production" ||
+            req.headers.origin === new URL(process.env.APP_URL).origin)),
       "Cross-site request blocked.",
     );
-    check(req.is("application/json"), "Send JSON.", 415);
+    if (req.path !== "/certificate" || req.method !== "POST")
+      check(req.is("application/json"), "Send JSON.", 415);
   }
   const token = req.headers.cookie?.match(/(?:^|; )sabaq=([a-f0-9]{64})/)?.[1];
   if (token) {
@@ -131,6 +149,7 @@ async function login(req, res, u) {
 api.get("/me", (req, res) =>
   res.json({
     user: me(req.user),
+    mail: mailEnabled(),
     demo,
     chat:
       chatUrl && process.env.CHATWOOT_TOKEN
@@ -139,7 +158,7 @@ api.get("/me", (req, res) =>
   }),
 );
 api.use(
-  ["/login", "/register", "/demo"],
+  ["/login", "/register"],
   rateLimit({
     windowMs: 900000,
     limit: 25,
@@ -161,7 +180,7 @@ api.post("/login", async (req, res) => {
   const data = z.object({ password, email }).parse(req.body);
   const u = await User.findOne({ email: data.email });
   check(
-    u && (await bcrypt.compare(data.password, u.password)),
+    u && !u.demoProfile && (await bcrypt.compare(data.password, u.password)),
     "Incorrect email or password.",
     401,
   );
@@ -174,23 +193,71 @@ api.post("/register", async (req, res) => {
       name: str(60, 2),
       email,
       password,
-      ...(isTutor ? tutorInfo : {}),
+      ...(isTutor
+        ? {
+            ...tutorInfo,
+            phone: z
+              .string()
+              .regex(/^\+[1-9]\d{7,14}$/)
+              .optional(),
+          }
+        : {}),
     })
     .parse(req.body);
   data.password = await bcrypt.hash(data.password, 12);
-  const u = await User.create({
+  const u = new User({
     ...data,
     role: isTutor ? "tutor" : "student",
-    ...(isTutor
-      ? { status: "pending", days: [1, 2, 3, 4, 5], hours: [17, 18, 19] }
-      : {}),
+    ...(isTutor ? { status: "pending", days: [], hours: [] } : {}),
   });
+  if (isTutor) {
+    Object.assign(u, await decide(u));
+    u.decisions = [u.screening];
+  }
+  await u.save();
+  await queueMail("welcome", u, u.id);
+  await queueMail("verify", u, "registration");
+  if (isTutor) await queueMail("submitted", u, u.id);
   await login(req, res, u);
 });
 api.post("/logout", async (req, res) => {
   if (req.sessionHash) await Session.deleteOne({ hash: req.sessionHash });
   res.clearCookie("sabaq").json({});
 });
+api.patch(
+  "/password",
+  protect(),
+  rateLimit({ windowMs: 900000, limit: 10 }),
+  async (req, res) => {
+    check(!req.user.sample, "Shared demo passwords cannot be changed.");
+    const d = z.object({ current: password, next: password }).parse(req.body);
+    check(
+      await bcrypt.compare(d.current, req.user.password),
+      "Current password is incorrect.",
+      400,
+    );
+    check(d.current !== d.next, "Choose a different password.", 400);
+    const changed = await User.updateOne(
+      { _id: req.user.id, password: req.user.password },
+      {
+        $set: {
+          password: await bcrypt.hash(d.next, 12),
+          passwordChangedAt: new Date(),
+        },
+        $unset: { resetLink: 1 },
+      },
+    );
+    check(changed.modifiedCount, "Sign in again and retry.", 409);
+    await Session.updateMany(
+      { uid: req.user.id, hash: { $ne: req.sessionHash } },
+      { $set: { expires: new Date() } },
+    );
+    await queueMail("password", req.user, Date.now());
+    res.json({ ok: true });
+  },
+);
+emailRoutes(api, { check, email, password, protect });
+communityRoutes(api, { protect, admin, str, id, email, check });
 api.patch("/settings", protect(), async (req, res) => {
   const data = z
     .object({
@@ -202,6 +269,7 @@ api.patch("/settings", protect(), async (req, res) => {
           "Enter an international number, for example +923001234567.",
         ),
       optIn: z.boolean(),
+      emailReminders: z.boolean().optional(),
     })
     .parse(req.body);
   check(
@@ -213,19 +281,35 @@ api.patch("/settings", protect(), async (req, res) => {
     req.user.role !== "tutor" || req.user.name === data.name,
     "Tutor identity changes require admin review.",
   );
+  check(
+    ![...req.user.children, ...req.user.adults].some(
+      (n) => n.toLowerCase() === data.name.toLowerCase(),
+    ),
+    "Choose a name distinct from child profiles.",
+    400,
+  );
+  if (req.user.role === "tutor" && !req.user.sample) {
+    check(data.phone, "A teacher phone number is required.", 400);
+    if (req.user.status !== "approved")
+      return res.json(me(await review(req.user, data)));
+  }
   Object.assign(req.user, data);
   res.json(me(await req.user.save()));
 });
 api.post("/children", student, async (req, res) => {
   const name = str(35).parse(req.body.name);
   check(
-    ![...req.user.children, req.user.name].some(
+    ![...req.user.children, ...req.user.adults, req.user.name].some(
       (n) => n.toLowerCase() === name.toLowerCase(),
-    ) && req.user.children.length < 10,
+    ) && req.user.children.length + req.user.adults.length < 10,
     "Choose a different name. Up to 10 learner profiles.",
     400,
   );
-  req.user.children.push(name);
+  const kind = z
+    .enum(["adult", "child"])
+    .default("child")
+    .parse(req.body.learnerType);
+  req.user[kind === "child" ? "children" : "adults"].push(name);
   res.json(me(await req.user.save()));
 });
 api.patch("/availability", tutor, async (req, res) => {
@@ -238,8 +322,62 @@ api.patch("/availability", tutor, async (req, res) => {
       days: unique(z.number().int().min(0).max(6), 7),
     })
     .parse(req.body);
+  if (!req.user.sample && req.user.status !== "approved")
+    return res.json(me(await review(req.user, data)));
   Object.assign(req.user, data);
   res.json(me(await req.user.save()));
+});
+api.patch("/application", tutor, async (req, res) => {
+  check(
+    !req.user.sample && !req.user.verified,
+    "Return to review before changing a verified profile.",
+    409,
+  );
+  const changes = z
+    .object({
+      phone: z.string().regex(/^\+[1-9]\d{7,14}$/),
+      bio: tutorInfo.bio,
+      qualification: tutorInfo.qualification,
+    })
+    .parse(req.body);
+  res.json(me(await review(req.user, changes)));
+});
+api.post(
+  "/certificate",
+  tutor,
+  (req, res, next) => {
+    check(
+      !req.user.sample && !req.user.verified,
+      "Return to review before replacing a verified certificate.",
+      409,
+    );
+    check(
+      Object.hasOwn(types, req.headers["content-type"]),
+      "Use PDF, JPEG, PNG or WebP.",
+      415,
+    );
+    next();
+  },
+  express.raw({ type: () => true, limit: maxBytes, inflate: false }),
+  async (req, res) => {
+    const changes = await certificate(req.body, req.headers["content-type"]);
+    res.json(me(await review(req.user, changes)));
+  },
+);
+api.get("/certificates/:id", protect("admin", "tutor"), async (req, res) => {
+  const key = id.parse(req.params.id);
+  check(req.user.role === "admin" || req.user.id === key);
+  const owner = await User.findOne({ _id: key, role: "tutor" }).select(
+    "+certificate certificateMime certificateId",
+  );
+  check(owner?.certificate, "No certificate uploaded.", 404);
+  if (req.user.role === "admin")
+    res.set("X-Review-Token", digest(req.sessionHash + owner.certificateId));
+  res
+    .set("Content-Security-Policy", "default-src 'none'; sandbox")
+    .attachment("certificate." + types[owner.certificateMime])
+    .type(owner.certificateMime)
+    .send(owner.certificate);
 });
 api.post("/save", student, async (req, res) => {
   const key = id.parse(req.body.id);
@@ -276,208 +414,12 @@ api.post(
   }),
   async (req, res) => res.json(await answer(str(300).parse(req.body.text))),
 );
-const when = z.string().datetime();
-async function available(key, start, course) {
-  const u = await User.findOne({ _id: key, role: "tutor", status: "approved" });
-  check(
-    u && u.courses.includes(course),
-    "That course or tutor is unavailable.",
-    409,
-  );
-  check(slots(u).includes(start), "Choose an available future time.", 409);
-  return u;
-}
-async function notify(b, event) {
-  try {
-    await enqueue(b, event);
-  } catch (e) {
-    console.error("Notification enqueue failed for", b.id, e.message);
-  }
-}
-api.post("/lessons", student, async (req, res) => {
-  const d = z
-    .object({
-      tutor: id,
-      start: when,
-      course: z.enum(subjects),
-      learner: str(60),
-    })
-    .parse(req.body);
-  check(
-    [req.user.name, ...req.user.children].includes(d.learner),
-    "Select a current learner.",
-    400,
-  );
-  const teacher = await available(d.tutor, d.start, d.course);
-  const preparation = await prepareTrial(d.course, teacher.bio);
-  const b = await Lesson.create({
-    ...d,
-    preparation,
-    student: req.user.id,
-    status: "confirmed",
-  });
-  await notify(b, "confirmed");
-  res.status(201).json(b);
-});
-const mine = (u) => (u.role === "admin" ? {} : { [u.role]: u.id });
-api.get("/lessons", protect(), async (req, res) => {
-  const rows = await Lesson.find(mine(req.user)).sort({ start: 1 }).lean();
-  const users = await User.find({
-    _id: { $in: rows.flatMap((b) => [b.student, b.tutor]) },
-  })
-    .select("name")
-    .lean();
-  const names = Object.fromEntries(users.map((u) => [u._id, u.name]));
-  res.json(
-    rows.map((b) => ({
-      ...b,
-      tutorName: names[b.tutor],
-      studentName: names[b.student],
-    })),
-  );
-});
-api.patch("/lessons/:id", protect(), async (req, res) => {
-  const b = await Lesson.findOne({
-    _id: id.parse(req.params.id),
-    ...mine(req.user),
-  });
-  check(b, "Booking not found.", 404);
-  const { action } = req.body;
-  let data, event;
-  if (action === "review") {
-    check(
-      req.user.role === "student" && b.status === "completed" && !b.rating,
-      "Only completed lessons can be reviewed once.",
-      409,
-    );
-    data = z
-      .object({ rating: z.number().int().min(1).max(5), review: str(400) })
-      .parse(req.body);
-  } else {
-    check(b.status === "confirmed", "This booking has already changed.", 409);
-    if (["completed", "absent"].includes(action)) {
-      check(
-        req.user.role === "tutor" && b.start <= new Date(),
-        "Record attendance once the class starts.",
-        409,
-      );
-      data = { status: action, note: str(600).parse(req.body.note) };
-    } else {
-      check(b.start > new Date(), "This lesson has already started.", 409);
-      if (action === "cancel") {
-        data = { status: "cancelled" };
-        event = "cancelled";
-      } else {
-        check(action === "reschedule" && req.user.role === "student");
-        const start = when.parse(req.body.start);
-        check(start !== b.start.toISOString(), "Pick another time.", 400);
-        await available(b.tutor, start, b.course);
-        data = { start, reminded: false };
-        event = "rescheduled";
-      }
-    }
-  }
-  const updated = await Lesson.findOneAndUpdate(
-    { _id: b.id, revision: b.revision },
-    { $set: data, $inc: { revision: 1 } },
-    { new: true },
-  );
-  check(updated, "This booking just changed. Refresh and retry.", 409);
-  if (event) await notify(updated, event);
-  res.json(updated);
-});
-api.get("/messages", protect(), async (req, res) => {
-  const key = req.user.id;
-  res.json(
-    (
-      await Message.find({ $or: [{ from: key }, { to: key }] })
-        .sort({ createdAt: -1 })
-        .limit(500)
-    ).reverse(),
-  );
-});
-api.post("/messages", protect("student", "tutor"), async (req, res) => {
-  const data = z.object({ to: id, text: str(1200) }).parse(req.body);
-  check(
-    await Lesson.exists({
-      ...mine(req.user),
-      [req.user.role === "student" ? "tutor" : "student"]: data.to,
-      status: { $in: ["confirmed", "completed"] },
-    }),
-    "An active or completed lesson is required.",
-  );
-  res.json(await Message.create({ ...data, from: req.user.id }));
-});
-api.get("/admin", admin, async (req, res) => {
-  const [users, articles, jobs] = await Promise.all([
-    User.find().select(
-      "name email status role bio qualification years courses",
-    ),
-    Article.find(),
-    Job.find().sort({ updatedAt: -1 }).limit(60),
-  ]);
-  res.json({
-    users,
-    articles,
-    jobs,
-    configured: {
-      "Local embeddings": true,
-      "n8n workflow":
-        !!(process.env.N8N_URL && process.env.N8N_SECRET) && !demo,
-      Chatwoot: !!(chatUrl && process.env.CHATWOOT_TOKEN),
-      Ollama: !!process.env.OLLAMA_URL,
-    },
-  });
-});
-api.get("/admin/fit/:id", admin, async (req, res) => {
-  const t = await User.findOne({ _id: id.parse(req.params.id), role: "tutor" });
-  check(t, "Unknown tutor.", 404);
-  res.json({ suggestions: await suggestCourses(t.bio) });
-});
-api.patch("/admin/tutors/:id", admin, async (req, res) => {
-  const status = z
-    .enum(["approved", "rejected", "pending"])
-    .parse(req.body.status);
-  const key = id.parse(req.params.id);
-  if (status !== "approved")
-    check(
-      !(await Lesson.exists({
-        tutor: key,
-        status: "confirmed",
-        start: { $gt: new Date() },
-      })),
-      "Resolve future lessons before unlisting.",
-      409,
-    );
-  check(
-    await User.findOneAndUpdate({ _id: key, role: "tutor" }, { status }),
-    "Unknown tutor.",
-    404,
-  );
-  res.json({});
-});
-api.post("/admin/articles", admin, async (req, res) => {
-  const d = z.object({ title: str(80), body: str(800) }).parse(req.body);
-  res.json(
-    await Article.findOneAndUpdate({ title: d.title }, d, {
-      upsert: true,
-      new: true,
-    }),
-  );
-});
-api.post("/admin/retry", admin, async (req, res) => {
-  check(
-    await Job.findOneAndUpdate(
-      { _id: id.parse(req.body.id), status: "failed" },
-      { status: "queued", next: new Date(), attempts: 0 },
-    ),
-    "This job can no longer be retried.",
-    409,
-  );
-  res.json({});
-});
+lessonsRoutes(api, { protect, student, tutor, str, id, check });
+adminRoutes(api, { admin, str, id, check, digest, chatUrl });
 api.use((req, res) => res.status(404).json({ error: "Unknown request." }));
 api.use((err, req, res, next) => {
+  if (err.type === "entity.too.large")
+    return res.status(413).json({ error: "Upload exceeds the size limit." });
   if (err instanceof z.ZodError) {
     const issue = err.issues[0];
     return res
@@ -485,18 +427,18 @@ api.use((err, req, res, next) => {
       .json({ error: [issue.path.join(" "), issue.message].join(" ") });
   }
   if (err.code === 11000)
-    return res
-      .status(409)
-      .json({
-        error: err.keyPattern?.email
-          ? "Email already in use. Sign in instead."
+    return res.status(409).json({
+      error: err.keyPattern?.email
+        ? "Email already in use. Sign in instead."
+        : err.keyPattern?.learnerKey
+          ? trialMessage
           : "That time is already booked. Choose another slot.",
-      });
+    });
   if (err.status)
     return res
       .status(err.status)
       .json({ error: err.type ? "Invalid request body." : err.message });
-  console.error(err.message);
+  console.error("Request failed", err.name);
   res
     .status(500)
     .json({ error: "Could not complete the request. Please try again." });

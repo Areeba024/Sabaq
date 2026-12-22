@@ -1,0 +1,33 @@
+﻿✔ session and role boundaries (5142.0556ms)
+✔ local model, semantic results, private information excluded and grounded answers (1157.0893ms)
+✔ race for the same slot, time validation and message access (962.1352ms)
+✔ rescheduling, notification jobs, cancellation and stale requests (165.761ms)
+✔ attendance and reviews are limited to participants (51.4829ms)
+✔ tutor registration, approval and login (2390.1003ms)
+✔ Noor recommends study preparation and assists tutor review without changing status (136.336ms)
+✔ data protection and reminders in demo mode (90.4462ms)
+✔ Noor prioritises rulings and child profiles (0.7225ms)
+✔ completed trials count, cancellation releases the trial and renaming cannot reset it (145.72ms)
+✔ demo switches do not consume login attempts (437.0276ms)
+✔ live seed is repeatable, labelled and separate from demo accounts (2859.2179ms)
+✔ screening gates, private certificates, verification and learner types (1375.6288ms)
+✔ feedback requires moderation and consent, and editing withdraws publication (279.5303ms)
+✔ offline support requests reach only the administrator inbox (72.992ms)
+✔ changing password requires current credentials and closes other sessions (3815.9013ms)
+✔ private application and moderation routes reject unauthorized roles (127.0795ms)
+✔ a manual hold prevents automatic relisting and is logged (558.2264ms)
+✔ authentication stays rate limited independently of role switching (57.7402ms)
+✔ all supported certificate images must decode and match the declared type (199.5624ms)
+✔ reject empty, corrupt and oversized documents and accept a one-page PDF (93.8593ms)
+✔ screening detects common disguised contact details (29.1106ms)
+✔ Noor handles child onboarding and religious questions independently of search (5.4898ms)
+✔ workflow uses header authentication, WAHA first and a fallback route (5.053ms)
+✔ notification worker passes an opt-in notice to an authenticated test webhook and retries on failure (3272.058ms)
+ℹ tests 25
+ℹ suites 0
+ℹ pass 25
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 23841.5415

@@ -1,0 +1,39 @@
+﻿  Using SystemBinary!
+✔ session and role boundaries (7605.6809ms)
+✔ local model, semantic results, private information excluded and grounded answers (1541.228ms)
+✔ race for the same slot, time validation and message access (1285.8206ms)
+✔ rescheduling, notification jobs, cancellation and stale requests (181.8788ms)
+✔ attendance and reviews are limited to participants (63.1822ms)
+✔ tutor registration, approval and login (2753.7823ms)
+✔ Noor recommends study preparation and assists tutor review without changing status (176.7444ms)
+✔ data protection and reminders in demo mode (112.0633ms)
+✔ Noor prioritises rulings and child profiles (1.4225ms)
+✔ completed trials count, cancellation releases the trial and renaming cannot reset it (178.907ms)
+✔ demo switches do not consume login attempts (596.5963ms)
+✔ live seed is repeatable, labelled and separate from demo accounts (3361.9271ms)
+✔ screening gates, private certificates, verification and learner types (3227.8387ms)
+✔ feedback requires moderation and consent, and editing withdraws publication (385.6542ms)
+✔ offline support requests reach only the administrator inbox (97.7229ms)
+✔ changing password requires current credentials and closes other sessions (6776.8737ms)
+✔ private application and moderation routes reject unauthorized roles (793.8357ms)
+✔ a manual hold prevents automatic relisting and is logged (1629.1795ms)
+✔ authentication stays rate limited independently of role switching (186.1775ms)
+  Using SystemBinary!
+✔ loopback SMTP receives account, teacher, support and trial mail (15786.8243ms)
+  Using SystemBinary!
+✔ readiness and isolated sessions recover after disconnection, missing model can retry (8634.6092ms)
+✔ all supported certificate images must decode and match the declared type (900.9498ms)
+✔ reject empty, corrupt and oversized documents and accept a one-page PDF (47.3786ms)
+✔ screening detects common disguised contact details (11.764ms)
+✔ Noor handles child onboarding and religious questions independently of search (5.5881ms)
+✔ workflow uses header authentication, WAHA first and a fallback route (8.396ms)
+  Using SystemBinary!
+✔ notification worker passes an opt-in notice to an authenticated test webhook and retries on failure (6557.263ms)
+ℹ tests 27
+ℹ suites 0
+ℹ pass 27
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 32950.5338

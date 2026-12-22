@@ -1,3 +1,4 @@
+import { bookingMail } from "./mail.js";
 import { Job, Lesson, User, demo } from "./data.js";
 import { fmt } from "../shared.js";
 export async function enqueue(b, event) {
@@ -9,20 +10,24 @@ export async function enqueue(b, event) {
       { upsert: true },
     );
   }
+  await bookingMail(b, event);
 }
-const opts = () => ({
-  method: "POST",
-  headers: { "content-type": "application/json" },
-  signal: AbortSignal.timeout(18000),
-});
 async function send(phone, text) {
   const env = process.env;
   if (!env.N8N_URL || !env.N8N_SECRET) throw Error("Configure n8n");
   const r = await fetch(env.N8N_URL, {
-    ...opts(),
-    headers: { ...opts().headers, "x-sabaq-key": env.N8N_SECRET },
+    method: "POST",
+    signal: AbortSignal.timeout(90000),
+    redirect: "error",
+    headers: {
+      "content-type": "application/json",
+      "x-sabaq-key": env.N8N_SECRET,
+    },
     body: JSON.stringify({ phone, text }),
   });
+  if ([401, 403].includes(r.status))
+    throw Error("Check n8n Header Auth and x-sabaq-key");
+  if (r.status === 503) throw Error("Workflow unavailable");
   if (!r.ok || (await r.json()).accepted !== true)
     throw Error("Workflow unconfirmed");
 }
@@ -81,10 +86,20 @@ export async function tick() {
         j.reason = "";
       } catch (e) {
         j.reason =
-          e.message === "Configure n8n"
+          e.message === "Configure n8n" || e.message.startsWith("Check n8n")
             ? e.message
             : "Check workflow and delivery logs";
-        j.status = j.attempts >= 3 ? "failed" : "queued";
+        // A timed-out webhook can still deliver the message.
+        const retry =
+          e.message === "Workflow unavailable" ||
+          e.cause?.code === "ECONNREFUSED";
+        if (
+          !retry &&
+          !e.message.startsWith("Check n8n") &&
+          e.message !== "Configure n8n"
+        )
+          j.reason = "Uncertain delivery. Check provider before retry.";
+        j.status = retry && j.attempts < 3 ? "queued" : "failed";
         j.next = new Date(Date.now() + 60000 * j.attempts);
       }
     }

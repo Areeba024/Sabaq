@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { deliverMail } from "./mail.js";
 import express from "express";
 import app from "./app.js";
 import { setup, demo } from "./data.js";
@@ -15,7 +16,9 @@ await setup().catch((e) => {
   );
   process.exit(1);
 });
-await vector("Quran teacher");
+await vector("Quran teacher").catch(() =>
+  console.warn("Local model unavailable. Search is limited."),
+);
 if (process.argv.includes("--dev")) {
   const vite = await (
     await import("vite")
@@ -40,11 +43,21 @@ if (process.argv.includes("--dev")) {
   app.use(express.static("dist"));
   app.get("/{*path}", (req, res) => res.sendFile(resolve("dist/index.html")));
 }
+async function mailWorker() {
+  try {
+    await deliverMail();
+  } catch {
+    console.error("Email queue unavailable");
+  } finally {
+    setTimeout(mailWorker, 5000).unref();
+  }
+}
+mailWorker();
 async function work() {
   try {
     await tick();
   } catch (e) {
-    console.error("Queue unavailable", e.message);
+    console.error("Queue unavailable", e.name);
   } finally {
     setTimeout(work, 30000).unref();
   }

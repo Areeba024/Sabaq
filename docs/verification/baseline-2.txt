@@ -1,0 +1,61 @@
+﻿✓ built in 6.77s
+OK desktop
+OK course detail
+OK mobile
+OK tutors
+OK match
+OK AI results
+OK courses
+OK tutors
+OK match
+OK teach
+OK design
+OK login
+OK dashboard
+OK tutors
+OK profile
+OK booking
+OK classes
+OK progress
+OK settings
+OK Tutor
+OK messages
+OK schedule
+OK students
+OK Admin
+OK users
+OK automation
+OK assistant
+OK
+OK courses
+OK tutors
+OK teach
+OK pending application
+OK schedule
+OK dashboard
+OK screening desktop
+OK Admin
+OK users
+OK admin mobile
+OK inbox
+OK support
+OK feedback
+OK inbox
+OK settings
+OK help
+OK desktop help
+OK support
+Browser checks passed
+/ 390 []
+/ 1366 []
+/tutors 390 []
+/tutors 1366 []
+/match 390 []
+/help 390 []
+/support 390 []
+/feedback 390 []
+/teach 390 []
+/login 390 []
+/courses/nazra 390 []
+/missing 390 []
+Quality checks passed

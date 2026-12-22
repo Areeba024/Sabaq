@@ -33,9 +33,12 @@ test("notification worker passes an opt-in notice to an authenticated test webho
     let payload = "";
     for await (const chunk of req) payload += chunk;
     received.push([req.headers["x-sabaq-key"], JSON.parse(payload)]);
-    res.writeHead(received.length === 1 ? 503 : 200, {
-      "Content-Type": "application/json",
-    });
+    res.writeHead(
+      received.length === 1 ? 503 : received.length === 3 ? 500 : 200,
+      {
+        "Content-Type": "application/json",
+      },
+    );
     res.end(JSON.stringify({ accepted: true }));
   });
   try {
@@ -47,6 +50,7 @@ test("notification worker passes an opt-in notice to an authenticated test webho
       N8N_URL: "http://127.0.0.1:" + server.address().port,
     });
     delete process.env.ADMIN_EMAIL;
+    delete process.env.SMTP_HOST;
     const { setup, User, Job, Lesson } = await import("../server/data.js");
     await setup();
     const { tick, enqueue } = await import("../server/jobs.js");
@@ -73,6 +77,17 @@ test("notification worker passes an opt-in notice to an authenticated test webho
     assert.equal(received[1][0], "test-only");
     assert.ok(!received[1][1].text.includes("Private name"));
     assert.equal(await Job.countDocuments({ status: "accepted" }), 1);
+    await enqueue(lesson, "rescheduled");
+    await tick();
+    const uncertain = await Job.findOne({
+      event: "rescheduled",
+      recipient: student.id,
+    });
+    assert.equal(uncertain.status, "failed");
+    assert.match(uncertain.reason, /Uncertain delivery/);
+    await Job.updateMany({}, { next: new Date(0) });
+    await tick();
+    assert.equal(received.length, 3);
   } finally {
     server.close();
     await mongoose.disconnect();

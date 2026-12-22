@@ -11,6 +11,10 @@ x-chat: &chat
     RAILS_ENV: production
     NODE_ENV: production
     INSTALLATION_ENV: docker
+    # Local Docker VM shares 2 GiB with n8n and WAHA.
+    RAILS_MIN_THREADS: "1"
+    RAILS_MAX_THREADS: "3"
+    SIDEKIQ_CONCURRENCY: "2"
     SECRET_KEY_BASE: ${CW_SECRET:?Run npm run configure}
     FRONTEND_URL: http://localhost:3001
     FORCE_SSL: "false"
@@ -65,6 +69,13 @@ services:
       N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?Run npm run configure}
       GENERIC_TIMEZONE: Asia/Karachi
       N8N_DIAGNOSTICS_ENABLED: "false"
+      # Limit V8 allocation bursts on the shared 2 GiB Docker VM.
+      NODE_OPTIONS: "--max-old-space-size=448 --max-semi-space-size=4"
+      # SQLite allows one writer. Serialize publication jobs on this local host.
+      N8N_WORKFLOW_PUBLICATION_CONCURRENCY: "1"
+      N8N_WORKFLOW_PUBLICATION_OUTBOX_POLL_INTERVAL_MS: "30000"
+      DB_PING_TIMEOUT_MS: "30000"
+      DB_CONNECTION_ACQUISITION_TIMEOUT_MS: "60000"
       N8N_SECURE_COOKIE: "false"
       WEBHOOK_URL: http://localhost:5678/
     volumes:

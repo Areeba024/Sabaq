@@ -1,60 +1,87 @@
 # Sabaq · Quran Tutor Match
 
-A MERN semester project for online Quran trials. Six fictional teachers and three one-click roles make the core flow demonstrable on one laptop. Start the local app before setting up external services.
+Sabaq is a MERN application for finding a Quran teacher and arranging a free online trial. Parents manage learner profiles and communication. Teachers set weekly availability. Administrators review applications, support requests and feedback.
 
-## Start on Windows
+[Printable viva notes](docs/VIVA.pdf) · [Text version](docs/VIVA.md) · [Lab walkthrough](docs/LAB-DEMO.md) · [Integration setup](docs/INTEGRATIONS.md)
 
-1. Extract the **whole** ZIP. Open the Sabaq folder, which contains package.json. Use Node 22.12+ or Node 24 with npm. Start MongoDB Server from Windows Services. Compass alone cannot run the database.
-2. Double-click **START-WINDOWS.cmd**, or open a VS Code terminal in that folder and run the following commands. The first install needs internet. npm.cmd works in PowerShell even if npm.ps1 is blocked.
+## Run on Windows
+
+Use Node.js 22.12+ or 24 with npm. Run commands from the folder containing `package.json`. Keep `models/mini` and `public` with the project. On a clean checkout, install dependencies and build the frontend.
 
 ```powershell
 npm.cmd ci
-npm.cmd start
+npm.cmd run build
 ```
 
-3. Open **http://localhost:3000**. Keep the terminal running. Choose **Log in** and try **Parent**, **Tutor** or **Admin**. Stop with Ctrl+C. Use only invented data in demo mode. Anyone with local access can enter the demo accounts.
-4. If MongoDB is unavailable, run **npm.cmd run demo** instead of npm start. This starts a separate MongoDB process on a random port, downloading its binary on first use. It keeps its own records under .local-demo. Use the same start method each time to retain your records.
+**For a local lab demo** run `npm.cmd run demo`. It starts a separate MongoDB process on a random port and keeps records under `.local-demo`. The first run can download a MongoDB binary. Open [localhost:3000](http://localhost:3000), choose **Log in** and select Parent, Tutor or Admin. Use fictional data only. Anyone with access to demo mode can use these accounts. Stop with Ctrl+C.
 
-For development, run **npm run dev** with the installed MongoDB service. It serves React and the API together on port 3000 with hot reload. After editing the frontend, run **npm run build** before using npm start again. The ZIP includes a compiled dist folder. The default URI is mongodb://127.0.0.1:27017/sabaq_local. No environment file is needed for the default. Change PORT in .env if occupied. Keep this demo bound to localhost.
+**For your configured MongoDB instance** run `npm.cmd start` or double-click `START-WINDOWS.cmd`. Start the database service first. MongoDB Compass is a client. With no database URI or mode override, local development uses `mongodb://127.0.0.1:27017/sabaq_local` and demo data. A configured URI normally selects live mode. Keep live and demo records separate.
 
-## What to show
+**For development** run `npm.cmd run dev` with MongoDB available. Express and Vite share one port. Rebuild after changes before using `npm.cmd start`. The Windows launcher builds only when the compiled entry point is missing.
 
-Open docs/LAB-DEMO.md for a walkthrough and viva prompts. Open docs/INTEGRATIONS.md for Docker, Chatwoot, n8n, WAHA, SMS fallback and optional generative answers. Design decisions are in DESIGN.md, the initial concept in docs/concept.png and theme tokens in src/theme.css.
+## Present the project
 
-| Area | Pages |
+1. On Home, try the intro, switch books using arrows or a swipe, and open a course. Compare teacher profiles and try AI Match. Use **Help** for three captioned recordings made with Playwright.
+2. Sign in as Parent. Choose Amina’s adult profile for a trial with a demo teacher. Times use Pakistan time. One learner may have one trial with each teacher across all courses. Cancelling releases the trial. For repeat demonstrations use another teacher or cancel a future booking.
+3. Use **My classes** and **Messages** to coordinate a lesson. Tutor demo opens Aisha’s account. Meeting links and paid lessons are arranged directly.
+4. For screening, register a new teacher with a phone number, upload a harmless test document in the isolated demo and select weekly times. Check the score and reasons on Overview. Admin → People shows the threshold, score history and manual decisions. Keep training documents unverified. Demo profiles are adult-only.
+5. Submit feedback and a support request. Admin → Inbox handles both. Public feedback requires approval and explicit consent. Saving an edit removes publication until reviewed again. The contact form works without Chatwoot. Reply by email opens the admin’s email client.
+6. Settings include profile details, notification consent, password changes and browser-local appearance options. Shared demo passwords are fixed. Changing a real password expires other sessions.
+
+## Teacher screening
+
+The server checks the profile, phone, weekly schedule, public text and certificate. Certificates are private MongoDB data. The owner and administrators can download them. PDF, JPEG, PNG and WebP files are parsed server-side with a 5 MiB limit. Image decoding has a 24 megapixel limit.
+
+| Category | Points | Rule |
+| --- | ---: | --- |
+| Credentials | 30 | 20 for an uploaded certificate and 10 for qualifications |
+| Experience | 20 | Four points per year up to five years |
+| Teaching relevance | 25 | Local MiniLM similarity to a teaching description, scaled to full credit at 0.65 |
+| Complete profile | 15 | Required profile fields present |
+| Availability | 10 | At least one day and start time |
+
+The default threshold is 75. All mandatory requirements must pass. A lower score or missing requirement sends the application to Pending. Threshold changes apply to subsequent screenings. An admin can override the score for adults. Only an admin who downloads the current certificate and confirms review can verify a teacher for children. The server checks learner type on booking and rescheduling. File parsing cannot establish authenticity. Human review remains essential.
+
+The optional `npm.cmd run seed:teachers` command adds four fictional profiles to a configured live database for demonstrations. It writes to that database, so use it only where fictional listings are intended. Repeated runs leave the same four records. They are labelled Demo profile and have no phone, password or sample flag. They cannot teach real lessons. The ordinary demo already contains six fictional teachers.
+
+## Code map
+
+| Location | Responsibility |
 | --- | --- |
-| Public · 8 | Home, courses, tutor directory, profile, booking, AI Match, teach, login/signup |
-| Learner · 3 | Overview with children, classes, progress |
-| Tutor · 3 | Overview, schedule, students |
-| Admin · 3 | Overview, people, automation with knowledge base |
-| Shared · 2 | Messages and settings |
-| Design · 1 | Interactive theme switcher and component examples at /design |
+| `src/main.jsx`, `src/lib.jsx` | Routing, account context, API calls and reusable UI |
+| `src/Public.jsx`, `Explore.jsx`, `Discovery.jsx`, `Booking.jsx` | Courses, teacher discovery, matching, profiles and bookings |
+| `src/Intro.jsx`, `Motion.jsx`, `theme.css` | Lazy-loaded GSAP intro, motion preferences and design tokens |
+| `src/Account.jsx`, `Lessons.jsx`, `Screening.jsx`, `Inbox.jsx` | Role-specific dashboards and application review |
+| `server/app.js`, `data.js` | Express middleware, cookie sessions, Mongoose schemas and database indexes |
+| `server/lessons.js`, `admin.js`, `community.js` | Lesson and message permissions, moderation and support |
+| `server/intelligence.js`, `screening.js` | Local embeddings, Noor, file validation and scoring |
+| `server/jobs.js`, `workflows/Sabaq-notifications.json` | Notification queue and n8n workflow |
+
+MiniLM creates 384-dimensional embeddings locally. Search ranks by meaning and explicit preferences. Filters narrow results. Noor handles known intents and retrieves help articles. Ollama is optional. The background worker checks consent and lesson revisions before sending opted-in live notifications to n8n. WhatsApp uses WAHA with an SMS fallback. Demo mode skips external phone delivery. An accepted webhook does not prove receipt.
 
 ## Verification
 
-Run from the project root. Automated tests start isolated databases without touching the demo records. First use needs network access to download MongoDB 7.0.14 and Chromium.
+Tests start isolated MongoDB instances. First use may require downloads for MongoDB 7.0.14 and Chromium. With compatible local binaries, you can instead set `MONGOMS_SYSTEM_BINARY` and `TEST_CHROME` to their executable paths for the current shell.
 
-```sh
-npm test
-npx playwright install chromium
-npm run test:ui
+```powershell
+npx.cmd playwright install chromium
+npm.cmd test
+npm.cmd run build
+npm.cmd run test:ui
 ```
 
-Tests cover roles, registration, approval, vector search, knowledge retrieval, duplicate slot races, invalid times, rescheduling, cancellation, consent, reviews, reminder deduplication and a local webhook failure followed by a retry. The browser test builds the app and exercises all page types, mobile navigation, messages, booking and the assistant. Run through the live provider steps separately before presenting any real delivery claims.
+The UI command rebuilds, runs Playwright flows, then runs keyboard, layout, retry, double-submit and axe-core checks. It writes screenshots to `docs/`. The layout checks cover 390, 768, 925, 1024 and 1366 pixels. Automated scans cover selected states and cannot certify accessibility. To regenerate the Help files, install Playwright’s FFmpeg with `npx.cmd playwright install ffmpeg`, run `npm.cmd run record:help` and rebuild. The included videos play without installing a recorder.
 
-## Architecture
+## Limits before public use
 
-- React, Vite, local fonts and Lucide icons. The browser always calls same-origin /api. No externally hosted fonts or tutor images are needed.
-- Express 5, Zod validation, Helmet, rate limits, bcrypt password hashes and random database-backed HTTP-only cookie sessions. The server enforces role and ownership checks. Times are stored in UTC, displayed in Pakistan time, and drawn from two weeks of weekly availability at least 15 minutes ahead. A trial lasts 30 minutes. Active slots are unique per tutor and adult account.
-- Mongoose models store users, sessions, lessons, messages, knowledge articles and notification jobs. Messages refresh every five seconds. Only linked adult accounts can send messages. Paid lessons and meeting links are arranged directly after booking. No payment collection, built-in video classroom or automated credential verification.
-- The bundled quantized MiniLM model produces 384-dimensional vectors locally. The server ranks tutor biographies, languages, subjects and review text by cosine similarity with preference bonuses. Direct search ranks candidates. Form filters apply hard constraints. The model is oriented toward English input.
-- Noor retrieves the nearest relevant help article and cites the title. It can show open slots and accept a booking through the same validated confirmation form. Default answers quote the stored passage. Set up Ollama for retrieval-augmented generation. The assistant cannot change a booking through generated text.
-- The booking workflow automatically selects a preparation tip from a curated set using semantic similarity. Notification jobs respect opt-in, expire obsolete events and trigger reminders in the final hour. The worker polls every 30 seconds while the server runs. Failed delivery attempts back off up to three attempts. Provider acceptance does not prove receipt.
-
-## Limits before accepting real clients
-
-The local build was tested on Linux with Node 24, MongoDB 7 and headless Chromium. Windows, live chat providers and Docker services require checks on the target computer. Sample accounts, tutor profiles, images, reviews and feedback cannot establish customer demand. Use a clean database for live data. Keep credentials and backups private. Use HTTPS and secure cookies. Add monitored production hosting, account recovery, verified contact details, privacy and child safeguarding procedures, formal tutor checks, reporting and moderation before public launch. A small catalogue is assumed. For large deployments use a vector index, pagination, queue monitoring, transaction-backed job creation and provider idempotency. A network failure after provider acceptance may create duplicate notices.
+Keep secrets and private files out of source control. Use HTTPS, secure cookies, private backups, proper verification procedures and child safeguarding policies. Review retention, file scanning, abuse handling, account recovery and contact validation before accepting real applicants. Contact detection and religious-question routing are heuristic. Test Chatwoot, Ollama and real message delivery separately using consented test accounts. A failed response after provider acceptance may cause duplicate sends. The current directory is designed for a small catalogue.
 
 ## Attribution
 
-The unchanged model files in models/mini are from https://huggingface.co/Xenova/all-MiniLM-L6-v2 based on sentence-transformers/all-MiniLM-L6-v2. See models/LICENSE.txt. Font licenses are in docs/licenses. The concept, Quran illustration and fictional portraits were generated in ChatGPT. Review the Arabic cover artwork with a qualified reader before public use. The decorative book is a rendered cutout animated with CSS perspective and pointer movement. The course covers use CSS 3D transforms. There is no WebGL dependency.
+Designed in ChatGPT Work Mode.
+
+The local model is [Xenova/all-MiniLM-L6-v2](https://huggingface.co/Xenova/all-MiniLM-L6-v2), based on sentence-transformers/all-MiniLM-L6-v2. See `models/LICENSE.txt` and `docs/licenses`. ChatGPT generated the concept, Quran illustration and fictional teacher artwork. Have a qualified reader review Arabic artwork before public release.
+
+## Submission checks
+
+See the [readiness report](docs/FINAL-PRODUCTION-READINESS-REPORT.md), [test evidence](docs/FINAL-TEST-RESULTS.md) and [private service setup](docs/MANUAL-SETUP-REQUIRED.md). Transactional mail requires live mode, SMTP_HOST, MAIL_FROM and APP_URL. Configure authenticated SMTP before use. Demo mode never sends email. After building, run `node tests/email-browser.js` for the isolated browser and mailbox journey.

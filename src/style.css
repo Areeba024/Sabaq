@@ -929,11 +929,9 @@ dialog::backdrop {
   align-items: center;
   justify-content: center;
   color: var(--paper);
-  animation: exit 0.5s 2.1s var(--ease) forwards;
 }
 .intro span {
   font: 600 clamp(1.35rem, 4vw, 3.5rem) var(--display);
-  animation: arrive 0.5s 1.1s both;
   white-space: nowrap;
 }
 .intro button {
@@ -942,28 +940,6 @@ dialog::backdrop {
   right: 28px;
   color: var(--white);
   font-size: var(--sm);
-}
-.eyes {
-  display: flex;
-  gap: 9px;
-  animation: slide 1.55s var(--ease) both;
-}
-.eyes i {
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  width: clamp(26px, 4vw, 62px);
-  aspect-ratio: 0.78;
-  background: var(--white);
-  animation: blink 0.35s ease-out;
-}
-.eyes i:after {
-  content: "";
-  width: 53%;
-  aspect-ratio: 0.85;
-  background: radial-gradient(circle at 70% 28%, white 9%, var(--ink) 11%);
-  border-radius: 50%;
-  animation: look 1.15s linear both;
 }
 .route,
 .reveal,
@@ -1012,52 +988,6 @@ dialog[open],
     clip-path: inset(0 100% 0 0);
   }
   to {
-    clip-path: inset(0);
-  }
-}
-@keyframes slide {
-  0%,
-  60% {
-    transform: translateX(calc(50% + 5.9em)) scale(1.5);
-  }
-  100% {
-    transform: translateX(-20%);
-  }
-}
-.eyes {
-  font-size: clamp(1.35rem, 4vw, 3.5rem);
-}
-@keyframes look {
-  0%,
-  12% {
-    transform: translate(0, 0);
-  }
-  32% {
-    transform: translate(-40%, 0);
-  }
-  49% {
-    transform: translate(0, -40%);
-  }
-  68% {
-    transform: translate(35%, 0);
-  }
-  88% {
-    transform: translate(0, 42%);
-  }
-  100% {
-    transform: translate(30%, 0);
-  }
-}
-@keyframes blink {
-  from {
-    transform: scaleY(0.02);
-  }
-}
-@keyframes exit {
-  to {
-    clip-path: inset(0 0 100% 0);
-  }
-  from {
     clip-path: inset(0);
   }
 }
@@ -1308,9 +1238,7 @@ dialog[open],
     flex-direction: column;
     gap: 18px;
   }
-  .eyes {
-    animation: none;
-  }
+
   footer.between {
     align-items: flex-start;
     flex-direction: column;
@@ -1361,4 +1289,21 @@ dialog[open],
     transition: none !important;
     scroll-behavior: auto !important;
   }
+}
+
+.skipLink {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 99;
+  padding: 12px;
+  background: var(--ink);
+  color: white;
+  transform: translateY(-150%);
+}
+.skipLink:focus {
+  transform: none;
+}
+.route:focus {
+  outline: none;
 }
