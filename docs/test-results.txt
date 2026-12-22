@@ -1,0 +1,50 @@
+Local verification · Linux · Node 24 · MongoDB 7.0.14 · Chromium headless
+
+✔ session and role boundaries (578.851923ms)
+✔ local model, semantic results, private information excluded and grounded answers (239.942525ms)
+✔ race for the same slot, time validation and message access (317.081557ms)
+✔ rescheduling, notification jobs, cancellation and stale requests (42.972097ms)
+✔ attendance and reviews are limited to participants (23.222112ms)
+✔ tutor registration, approval and login (757.485167ms)
+✔ Noor recommends study preparation and assists tutor review without changing status (27.2925ms)
+✔ data protection and reminders in demo mode (23.726685ms)
+✔ workflow uses header authentication, WAHA first and a fallback route (0.914598ms)
+✔ notification worker passes an opt-in notice to an authenticated test webhook and retries on failure (474.114602ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2556.565493
+
+OK desktop
+OK mobile
+OK courses
+OK tutors
+OK match
+OK teach
+OK design
+OK login
+OK dashboard
+OK tutors
+OK profile
+OK booking
+OK classes
+OK progress
+OK settings
+OK Tutor
+OK messages
+OK schedule
+OK students
+OK Admin
+OK users
+OK automation
+OK assistant
+OK home at 320px
+OK courses
+OK tutors
+Browser checks passed
+
+External integrations were not exercised against real provider accounts. See INTEGRATIONS.md.

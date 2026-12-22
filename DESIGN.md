@@ -1,0 +1,5 @@
+# Sabaq design system
+Designed in ChatGPT Work Mode before implementation. Reference 2 informed the changing colours and floating product, reference 1 the course shelf. The concept board in docs is a visual direction. The running /design page and src/theme.css define the final choices.
+
+The open-book mark uses deep emerald ink and gold pages. Warm ivory evokes paper, sage frames imagery, charcoal carries small text. Gold is ornament, never small text on ivory. Set palette, type, gradients, spacing, radius, shadow and timing in theme.css. Playfair Display and its italic face carry editorial headings. DM Sans handles controls and prose. Use a 4px rhythm with 16px field gaps, 24–32px panels and wide margins. Thin outline icons and tactile gold accents repeat throughout.
+Home is a first-visit experience with a brief skip control. Keep the tutor search usable without animation. Make course changes tactile with depth, colour and swipe. Give dashboards quiet transitions and prioritise identity, PKT time and next action. Honour reduced motion, preserve keyboard focus, reflow cards and navigation at phone sizes. Tutor photos and sample records are fictional.

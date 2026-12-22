@@ -1,0 +1,146 @@
+{
+  "name": "Sabaq | WhatsApp with SMS fallback",
+  "nodes": [
+    {
+      "id": "cd5b1405-cec6-4df5-b92a-fe97c49b0692",
+      "name": "Booking notice",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "sabaq-notice",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "e70a6f01-0078-48a7-a8bb-e5b38bccc90c"
+    },
+    {
+      "id": "da74fa58-8679-4b28-94bc-720bce359561",
+      "name": "WhatsApp via WAHA",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        250,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://waha:3000/api/sendText",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {session: \"default\", chatId: $json.body.phone.slice(1) + \"@c.us\", text: $json.body.text} }}",
+        "options": {
+          "timeout": 6500
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "262b1ef3-38b3-4e94-bfdf-8d5f48fb058c",
+      "name": "SMS fallback",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        490,
+        180
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.twilio.com/2010-04-01/Accounts/REPLACE_WITH_ACCOUNT_SID/Messages.json",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "To",
+              "value": "={{ $('Booking notice').first().json.body.phone }}"
+            },
+            {
+              "name": "From",
+              "value": "REPLACE_WITH_TWILIO_NUMBER"
+            },
+            {
+              "name": "Body",
+              "value": "={{ $('Booking notice').first().json.body.text }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 6500
+        }
+      }
+    },
+    {
+      "id": "bc759176-53b8-4722-b05c-03686e16763b",
+      "name": "Provider accepted",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        770,
+        0
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ {accepted: !!($json.id || $json.sid) && !$json.error_code, channel: $json.sid ? \"sms\" : \"whatsapp\"} }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Booking notice": {
+      "main": [
+        [
+          {
+            "node": "WhatsApp via WAHA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp via WAHA": {
+      "main": [
+        [
+          {
+            "node": "Provider accepted",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "SMS fallback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SMS fallback": {
+      "main": [
+        [
+          {
+            "node": "Provider accepted",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none"
+  }
+}

@@ -1,0 +1,88 @@
+name: sabaq-tools
+x-chat: &chat
+  image: chatwoot/chatwoot:latest
+  restart: unless-stopped
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+  environment:
+    RAILS_ENV: production
+    NODE_ENV: production
+    INSTALLATION_ENV: docker
+    SECRET_KEY_BASE: ${CW_SECRET:?Run npm run configure}
+    FRONTEND_URL: http://localhost:3001
+    FORCE_SSL: "false"
+    ENABLE_ACCOUNT_SIGNUP: "false"
+    POSTGRES_HOST: postgres
+    POSTGRES_USERNAME: postgres
+    POSTGRES_PASSWORD: ${PG_PASSWORD:?Run npm run configure}
+    POSTGRES_DATABASE: chatwoot
+    REDIS_URL: redis://redis:6379
+    REDIS_PASSWORD: ${REDIS_PASSWORD:?Run npm run configure}
+    ACTIVE_STORAGE_SERVICE: local
+  volumes:
+    - uploads:/app/storage
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: chatwoot
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${PG_PASSWORD:?Run npm run configure}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U postgres -d chatwoot"]
+      interval: 5s
+      timeout: 4s
+      retries: 30
+  redis:
+    image: redis:7-alpine
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Run npm run configure}
+    command: ["sh","-c","exec redis-server --requirepass \"$$REDIS_PASSWORD\""]
+    healthcheck:
+      test: ["CMD-SHELL","redis-cli -a \"$$REDIS_PASSWORD\" ping | grep PONG"]
+      interval: 5s
+      timeout: 4s
+      retries: 30
+    volumes:
+      - redisdata:/data
+  rails:
+    <<: *chat
+    ports: ["127.0.0.1:3001:3000"]
+    entrypoint: docker/entrypoints/rails.sh
+    command: ["bundle","exec","rails","s","-p","3000","-b","0.0.0.0"]
+  sidekiq:
+    <<: *chat
+    command: ["bundle","exec","sidekiq","-C","config/sidekiq.yml"]
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:latest
+    ports: ["127.0.0.1:5678:5678"]
+    environment:
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?Run npm run configure}
+      GENERIC_TIMEZONE: Asia/Karachi
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_SECURE_COOKIE: "false"
+      WEBHOOK_URL: http://localhost:5678/
+    volumes:
+      - workflows:/home/node/.n8n
+  waha:
+    image: devlikeapro/waha:latest
+    ports: ["127.0.0.1:3002:3000"]
+    environment:
+      WAHA_API_KEY: ${WAHA_KEY:?Run npm run configure}
+      WAHA_DASHBOARD_USERNAME: admin
+      WAHA_DASHBOARD_PASSWORD: ${WAHA_DASHBOARD_PASSWORD:?Run npm run configure}
+      WHATSAPP_SWAGGER_USERNAME: admin
+      WHATSAPP_SWAGGER_PASSWORD: ${WAHA_DASHBOARD_PASSWORD:?Run npm run configure}
+    volumes:
+      - waha_sessions:/app/.sessions
+volumes:
+  pgdata:
+  redisdata:
+  uploads:
+  workflows:
+  waha_sessions:
