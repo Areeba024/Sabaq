@@ -153,7 +153,7 @@ export function lessonsRoutes(
     const updated = await Lesson.findOneAndUpdate(
       { _id: b.id, revision: b.revision },
       { $set: data, $inc: { revision: 1 } },
-      { new: true },
+      { returnDocument: "after" },
     );
     check(updated, "This booking just changed. Refresh and retry.", 409);
     if (event) await notify(updated, event);

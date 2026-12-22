@@ -4,6 +4,7 @@ import axe from "axe-core";
 import { fixture } from "./db.js";
 import express from "express";
 import { resolve } from "node:path";
+const screenshots = process.env.SABAQ_SCREENSHOTS || "docs/verification";
 const close = await fixture();
 const { default: app } = await import("../server/app.js");
 app.use(express.static("dist"));
@@ -82,7 +83,7 @@ try {
         await page.evaluate(() => document.querySelector(".art img").decode());
         await page.screenshot({
           path:
-            "docs/verification/final-" + (width === 390 ? "mobile" : "desktop") + ".png",
+            screenshots + "/final-" + (width === 390 ? "mobile" : "desktop") + ".png",
         });
       }
       if (width === 390 || (width === 1366 && ["/", "/tutors"].includes(path)))

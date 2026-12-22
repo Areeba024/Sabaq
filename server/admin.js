@@ -85,7 +85,7 @@ export function adminRoutes(api, { admin, str, id, check, digest, chatUrl }) {
     res.json(
       await Article.findOneAndUpdate({ title: d.title }, d, {
         upsert: true,
-        new: true,
+        returnDocument: "after",
       }),
     );
   });

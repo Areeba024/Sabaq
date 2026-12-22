@@ -3,6 +3,7 @@ import { fixture } from "./db.js";
 import express from "express";
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
+const screenshots = process.env.SABAQ_SCREENSHOTS || "docs/verification";
 const close = await fixture();
 const { default: app } = await import("../server/app.js");
 app.use(express.static("dist"));
@@ -30,7 +31,7 @@ try {
     assert.deepEqual(errors, []);
     if (["desktop", "mobile"].includes(label))
       await page.screenshot({
-        path: "docs/verification/phase2-" + label + ".png",
+        path: screenshots + "/phase2-" + label + ".png",
       });
     console.log("OK", label);
   }
@@ -42,7 +43,7 @@ try {
   await page.goto("/");
   await page.waitForSelector(".intro .gaze");
   await page.waitForTimeout(850);
-  await page.screenshot({ path: "docs/verification/phase2-intro.png" });
+  await page.screenshot({ path: screenshots + "/phase2-intro.png" });
   await page.waitForSelector(".intro", { state: "hidden" });
   await check("desktop");
   async function capture(part, selector) {
@@ -59,8 +60,8 @@ try {
     await target.screenshot({
       path:
         (part === "screening-mobile"
-          ? "docs/verification/phase3-"
-          : "docs/verification/phase2-") +
+          ? screenshots + "/phase3-"
+          : screenshots + "/phase2-") +
         part +
         ".png",
     });
@@ -139,7 +140,7 @@ try {
   await page.unroute("**/api/tutors?*");
   await check("tutors");
   await page.screenshot({
-    path: "docs/verification/phase2-discovery.png",
+    path: screenshots + "/phase2-discovery.png",
     animations: "disabled",
   });
   await page.click(".mobileFilters");
@@ -266,20 +267,20 @@ try {
   await capture("screening-mobile", ".screening");
   await page.setViewportSize({ width: 1366, height: 900 });
   await check("screening desktop");
-  await page.screenshot({ path: "docs/verification/phase3-desktop.png" });
+  await page.screenshot({ path: screenshots + "/phase3-desktop.png" });
   await role("Admin");
   await visit("users");
   const review = page.locator("article").filter({ hasText: "Test Applicant" });
   await review.scrollIntoViewIfNeeded();
   await review.getByText("Download certificate").click();
   await review.getByRole("checkbox").check();
-  await review.screenshot({ path: "docs/verification/phase3-review.png" });
+  await review.screenshot({ path: screenshots + "/phase3-review.png" });
   await review.getByText("Verify for children and adults").click();
   await review.locator(".report h3").first().getByText("Verified").waitFor();
   await page.setViewportSize({ width: 390, height: 844 });
   await check("admin mobile");
   await page.evaluate(() => window.scrollTo(0, 0));
-  await page.screenshot({ path: "docs/verification/phase3-mobile.png" });
+  await page.screenshot({ path: screenshots + "/phase3-mobile.png" });
   await visit("inbox");
   await page.getByText("No feedback to review yet.").waitFor();
   await visit("support");
@@ -342,12 +343,12 @@ try {
   });
   await page.locator("video").evaluate((v) => v.pause());
   await page.waitForTimeout(650);
-  await page.screenshot({ path: "docs/verification/phase4-mobile.png" });
+  await page.screenshot({ path: screenshots + "/phase4-mobile.png" });
   await page.setViewportSize({ width: 1366, height: 900 });
   await check("desktop help");
-  await page.screenshot({ path: "docs/verification/phase4-desktop.png" });
+  await page.screenshot({ path: screenshots + "/phase4-desktop.png" });
   await visit("support");
-  await page.screenshot({ path: "docs/verification/phase4-support.png" });
+  await page.screenshot({ path: screenshots + "/phase4-support.png" });
   await page.route(
     "**/api/me",
     (route) => route.abort("internetdisconnected"),

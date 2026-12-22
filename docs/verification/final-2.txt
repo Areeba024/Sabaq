@@ -1,9 +1,9 @@
-﻿vite v7.3.8 building client environment for production...
+vite v7.3.8 building client environment for production...
 ✓ 1722 modules transformed.
 dist/index.html                                                       0.50 kB │ gzip:  0.31 kB
 dist/assets/index-M6WwfMEt.css                                       32.51 kB │ gzip:  9.04 kB
 dist/assets/index-CNPtRs8M.js                                       306.86 kB │ gzip: 97.09 kB
-✓ built in 13.11s
+✓ built in 12.57s
   Using SystemBinary!
 OK desktop
 OK course detail

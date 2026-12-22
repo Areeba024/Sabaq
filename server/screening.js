@@ -185,7 +185,7 @@ export async function review(t, changes = {}, override = null, actor = null) {
       $push: { decisions: decision.screening },
       $inc: { __v: 1 },
     },
-    { new: true },
+    { returnDocument: "after" },
   );
   requireRule(
     updated,

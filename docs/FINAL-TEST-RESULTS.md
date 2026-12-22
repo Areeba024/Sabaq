@@ -8,8 +8,8 @@ Tests used isolated MongoDB databases on Windows, the installed MongoDB 9.0.9 ex
 |npm run build|VERIFIED, exit 0|[Vite output](verification/final-1.txt)|
 |npm run test:ui|VERIFIED, browser and quality checks passed|[Playwright and axe](verification/final-2.txt)|
 |node tests/email-browser.js|VERIFIED, exit 0|[Mailbox and recovery run](verification/email-browser.md)|
-|npm ci --dry-run --ignore-scripts --no-audit --no-fund|Passed dependency resolution check|No clean installation performed|
-|npm audit|FAILED release gate, 3 critical and 3 high package findings|[Advisory details](verification/audit.json)|
+|npm ci --offline --no-fund --no-audit|VERIFIED, clean install and module imports|[Upgrade checks](verification/DEPENDENCIES.md)|
+|npm audit|VERIFIED, zero reported vulnerabilities|[Advisory details](verification/audit.json)|
 |Live providers|PARTIALLY VERIFIED|[Integration results](INTEGRATION-VERIFICATION-REPORT.md)|
 
 ## Coverage
@@ -22,7 +22,7 @@ Tests used isolated MongoDB databases on Windows, the installed MongoDB 9.0.9 ex
 
 ## Reproduction
 
-Install locked packages and the Playwright Chromium binary or point TEST_CHROME to Chrome. Set MONGOMS_SYSTEM_BINARY to a local mongod executable if needed. Run the commands in the table from the repository root. The last browser journey requires the Vite build. It uses a local SMTP listener and disposable database. No phone or live mail credentials are needed.
+Install locked packages and the Playwright Chromium binary or point TEST_CHROME to Chrome. Set MONGOMS_SYSTEM_BINARY to a local mongod executable if needed. Run the commands in the table from the repository root. Set SABAQ_SCREENSHOTS to an alternate output directory to avoid replacing the submitted screenshots. The last browser journey requires the Vite build. It uses a local SMTP listener and disposable database. No phone or live mail credentials are needed.
 
 ## Screenshots
 

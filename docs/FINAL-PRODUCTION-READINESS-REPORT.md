@@ -1,6 +1,6 @@
 # Sabaq submission review • 22 December 2026
 
-**Local demonstration available. Full acceptance and public production release remain blocked.** The core MERN flows run in isolation. The recipient confirmed the latest WhatsApp booking notice (execution 4). Live email lacks a sender, agent replies remain untested and the dependency audit still includes critical findings. No deployment, paid activation or customer messaging was performed.
+**Local demonstration available. Full acceptance and public production release remain blocked.** The core MERN flows run in isolation. The recipient confirmed the latest WhatsApp booking notice (execution 4). Live Gmail delivery and hosted production checks remain pending. The updated dependency audit reports zero findings. No deployment, paid activation or customer messaging was performed.
 
 ## Starting point
 
@@ -15,12 +15,12 @@ The [baseline](verification/BASELINE.md) passed all 25 tests, build and browser 
 |Service interruption and model startup risk|Added readiness reporting, controlled database errors and recoverable model initialization. Disconnect, model retry and browser recovery tests passed.|
 |Live webhook rejected authorization|Added a specific Header Auth diagnostic for 401 and 403. Booking notice authentication now passes. A dedicated internal credential enabled confirmed phone delivery. Execution 4 succeeded after the timeout change and the recipient confirmed receipt. The isolated retry stub passed.|
 |Seed command hung after inserting profiles during regression|The child wrote four records but failed to exit, reproduced with a 20-second timeout. Limited automatic collection and index work to explicit user index creation for the seed. Two runs completed with the same four records.|
-|Dependency findings|Updated Playwright and tar within compatible ranges and aligned MongoDB driver resolution at 6.22.0. Audit moved from seven affected packages to six. No forced major upgrades.|
+|Dependency findings|Upgraded Mongoose, the isolated database runner, Sharp and Transformers.js. All six remaining findings cleared. See [verification](verification/DEPENDENCIES.md).|
 
 ## Security and release decision
 
 Reviewed bcrypt password handling, hashed sessions, HTTP-only SameSite cookies, production Secure flag, mutation origin checks, validation, role middleware, private certificate access, throttling, uniqueness constraints, provider retries and production startup guards. Production startup rejects demo mode and missing MongoDB configuration. Activation requires a separate deployment check. Verification of email ownership is optional and distinct from tutor approval.
 
-Remaining critical audit entries are mongodb, mongoose and mongodb-memory-server-core. High entries are sharp, @huggingface/transformers and tar. Counts include transitive and test dependencies. The audit does not establish runtime exploitability. Review supported upgrades and rerun regression and clean installation checks. No security certification or regulatory compliance conclusion is implied.
+The [npm audit](verification/audit.json) covers known advisories for the installed dependency tree. It does not establish application security or regulatory compliance. Repeat it before release.
 
-The [final test matrix](FINAL-TEST-RESULTS.md) lists coverage gaps. Follow the [integration evidence](INTEGRATION-VERIFICATION-REPORT.md) and [setup checklist](MANUAL-SETUP-REQUIRED.md) before launch. Verify an external inbox and agent reply, address dependencies, test HTTPS and proxy behavior, configure monitoring and demonstrate backup recovery. Ollama and Twilio are outside submission scope.
+The [final test matrix](FINAL-TEST-RESULTS.md) lists coverage gaps. Follow the [integration evidence](INTEGRATION-VERIFICATION-REPORT.md) and [setup checklist](MANUAL-SETUP-REQUIRED.md) before launch. Verify an external inbox and agent reply, test HTTPS and proxy behavior, configure monitoring and demonstrate backup recovery. Ollama and Twilio are outside submission scope.

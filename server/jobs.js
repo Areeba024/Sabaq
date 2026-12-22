@@ -56,7 +56,7 @@ export async function tick() {
     const j = await Job.findOneAndUpdate(
       { status: "queued", next: { $lte: new Date() } },
       { $set: { status: "sending" }, $inc: { attempts: 1 } },
-      { new: true },
+      { returnDocument: "after" },
     );
     if (!j) break;
     const [b, u] = await Promise.all([

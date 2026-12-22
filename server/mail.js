@@ -209,7 +209,7 @@ export async function deliverMail() {
     const job = await Mail.findOneAndUpdate(
       { state: "queued", next: { $lte: new Date() } },
       { $set: { state: "sending" }, $inc: { attempts: 1 } },
-      { sort: { createdAt: 1 }, new: true },
+      { sort: { createdAt: 1 }, returnDocument: "after" },
     );
     if (!job) break;
     try {
@@ -270,7 +270,7 @@ export function emailRoutes(api, { check, email, password, protect }) {
           [field + ".expires"]: { $gt: new Date() },
         },
         { $set: changes, $unset: { [field]: 1 } },
-        { new: true },
+        { returnDocument: "after" },
       );
       check(u, "This link is invalid or has expired.", 400);
       if (reset) {

@@ -392,7 +392,7 @@ api.post("/save", student, async (req, res) => {
       await User.findByIdAndUpdate(
         req.user.id,
         { [action]: { saved: key } },
-        { new: true },
+        { returnDocument: "after" },
       ),
     ),
   );
